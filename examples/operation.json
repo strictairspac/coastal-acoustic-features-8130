@@ -1,0 +1,21 @@
+{
+  "command": "publish_feature",
+  "expected_generation": 1,
+  "payload": {
+    "recording": "AC-502",
+    "revision": 1,
+    "features": {
+      "schema": 2,
+      "unit": "Pa_rms",
+      "rms": 0.1,
+      "coverage": 0.95,
+      "band_hz": [
+        50,
+        500
+      ],
+      "weighting": "Z",
+      "calibrated_days_ago": 5
+    },
+    "measurement_ref": "CAL-H07-15"
+  }
+}

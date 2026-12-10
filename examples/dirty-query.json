@@ -1,0 +1,8 @@
+{
+  "tide": "slack",
+  "band_hz": [
+    50,
+    500
+  ],
+  "target_db": 100
+}
