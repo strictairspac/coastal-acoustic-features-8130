@@ -47,20 +47,55 @@ def live_search(db, query, actor):
             "snapshot": current["checksum"]}
 
 
+def _case_identity(case, index):
+    # 旧格式为 [query, expected]；新格式为 {"question": 题号, "query": ..., "expected": ...}。
+    if isinstance(case, dict):
+        question = case.get("question", f"Q{index:02d}")
+        if not isinstance(question, str) or not question:
+            raise BusinessError("Question id must be a non-empty string")
+        return question, case.get("query"), case.get("expected")
+    return f"Q{index:02d}", case[0], case[1]
+
+
 def validate_examples(rows, policy, actor, examples=None, current=None):
     current = current or {"revision": 0, "generation": 0}
     cases = examples if examples is not None else DEMOS
     if not isinstance(cases, (list, tuple)) or not 1 <= len(cases) <= 100:
         raise BusinessError("Supply 1–100 query examples")
     output = []
-    for case in cases:
-        if not isinstance(case, (list, tuple)) or len(case) != 2:
-            raise BusinessError("Each example is [query, expected_top_id]")
-        query, expected = case
+    for index, case in enumerate(cases, 1):
+        if isinstance(case, dict):
+            if set(case) - {"question", "query", "expected"}:
+                raise BusinessError("Each case may only carry question, query and expected")
+            question, query, expected = _case_identity(case, index)
+        else:
+            if not isinstance(case, (list, tuple)) or len(case) != 2:
+                raise BusinessError("Each example is [query, expected_top_id] or a case object")
+            question, query, expected = _case_identity(case, index)
         query = object_value(query, "example query")
         if expected is not None and not isinstance(expected, str):
             raise BusinessError("Expected item ID must be a string or null")
         result = execute(query, rows, policy, context_for(actor, current, query))
         actual = result["items"][0]["id"] if result["items"] else None
-        output.append({"expected": expected, "actual": actual, "pass": actual == expected})
-    return {"matched": sum(row["pass"] for row in output), "total": len(output), "cases": output}
+        if actual == expected:
+            # 预期留空但库里仍有同潮位母带、只是测量不可判读时，属于等待复测而非通过。
+            if expected is None and result["needs_review"]:
+                status = "pending"
+            else:
+                status = "pass"
+        else:
+            # 能判明首段（actual 非空）却选错：答错，不占复测名额；无片可判且有母带待测：待复测。
+            status = "fail" if actual is not None else (
+                "pending" if result["needs_review"] else "fail")
+        output.append({"question": question, "expected": expected, "actual": actual,
+                       "pass": status == "pass", "status": status,
+                       "review_ids": sorted(item["id"] for item in result["needs_review"])})
+    passed = [row for row in output if row["status"] == "pass"]
+    pending = [row for row in output if row["status"] == "pending"]
+    failed = [row for row in output if row["status"] == "fail"]
+    return {"matched": len(passed), "total": len(output),
+            "passed": len(passed), "pending": len(pending), "failed": len(failed),
+            "blocking": len(pending) + len(failed),
+            "pending_questions": [row["question"] for row in pending],
+            "failed_questions": [row["question"] for row in failed],
+            "cases": output}

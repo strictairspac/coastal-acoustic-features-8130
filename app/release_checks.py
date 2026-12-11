@@ -21,7 +21,12 @@ def _draft(actor, generation, revision, policy, snapshot, examples):
                                {"revision": revision, "generation": generation})
     signature = digest({"policy": policy, "revision": revision, "generation": generation,
                         "high_water": high_water, "checksum": checksum,
-                        "examples": examples if examples is not None else DEMOS, "checks": report["cases"]})
+                        "examples": examples if examples is not None else DEMOS,
+                        "matched": report["matched"], "total": report["total"],
+                        "pending": report["pending"], "failed": report["failed"],
+                        "pending_questions": report["pending_questions"],
+                        "failed_questions": report["failed_questions"],
+                        "checks": report["cases"]})
     return {**report, "generation": generation, "revision": revision, "high_water": high_water,
             "checksum": checksum, "preview_checksum": signature}
 
@@ -66,6 +71,10 @@ def publish(db, actor, body):
     if require_match and report["matched"] != report["total"]:
         failures = [case for case in report["cases"] if not case["pass"]]
         raise Conflict("Draft failed requested release checks", details={
-            "matched": report["matched"], "total": report["total"], "failures": failures,
+            "matched": report["matched"], "total": report["total"],
+            "pending": report["pending"], "failed": report["failed"],
+            "pending_questions": report["pending_questions"],
+            "failed_questions": report["failed_questions"],
+            "failures": failures,
         })
     return releases.publish(db, revision, body["expected_generation"], actor.name)

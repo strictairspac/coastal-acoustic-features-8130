@@ -1,12 +1,14 @@
 from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
+from app.domain.booklet import load as load_booklet
+from app.domain.commission import plan as commission_plan
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
 from app.errors import BusinessError
 from app.jsoncodec import integer, object_value
 import platform
 from app.mutations import operate
-from app.search import live_search
+from app.search import live_search, validate_examples
 
 
 class CatalogService:
@@ -55,6 +57,34 @@ class CatalogService:
         actor.require("preview")
         with self.store.transaction() as db:
             return release_checks.preview(db, actor, payload)
+
+    def rehearsal(self, actor, payload):
+        """对整册试题做三态预演（通过/答错/待复测），只读，不改馆藏与发布。"""
+        actor.require("preview")
+        payload = object_value(payload)
+        name = payload.get("booklet", "handover")
+        if not isinstance(name, str):
+            raise BusinessError("booklet must be a string")
+        try:
+            cases, records = load_booklet(name)
+        except KeyError as error:
+            raise BusinessError(str(error)) from error
+        report = validate_examples(records, POLICY, actor, cases,
+                                   {"revision": 0, "generation": 0})
+        return {**report, "booklet": name}
+
+    def commission(self, actor, payload):
+        """对一册待复测题目比较两家测量站报价，给出签单意见，只读、不预给分。"""
+        actor.require("preview")
+        payload = object_value(payload)
+        name = payload.get("booklet", "opening")
+        if not isinstance(name, str):
+            raise BusinessError("booklet must be a string")
+        try:
+            cases, _records = load_booklet(name)
+        except KeyError as error:
+            raise BusinessError(str(error)) from error
+        return commission_plan(cases, payload.get("bids"))
 
     def deltas(self, actor, after=0, ceiling=None, limit=25):
         actor.require("preview")

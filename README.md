@@ -14,6 +14,16 @@ python3 -m app walkthrough
 python3 -m unittest
 ```
 
+整册三态预演（通过/答错/待复测）与复测委托意见可直接在示例上运行：
+
+```sh
+python3 -m app rehearsal examples/rehearsal-handover.json
+python3 -m app commission examples/commission-opening.json
+```
+
+预演把“确认无片”与“有母带但待复测”区分开：通过数只数已核实答对的题，待复测题
+留在全册题数内并列出题号；能判明但首段选错记 fail，不占复测名额。
+
 逐步执行同一流程时，使用一个新的 SQLite 文件。
 
 ```sh
@@ -73,6 +83,8 @@ app/                  Python 应用入口、命令和 HTTP 服务
   journal.py         幂等回执和审计事件
   domain/            本业务查询、写入规则与演示数据
     contracts.py    项目约定、演示数据和可用操作
+    booklet.py      整册试题与母带夹具（确认无片 vs 待复测）
+    commission.py   两家测量站报价权衡与复测委托意见
     engine.py       在线检索、推荐或答案选择
     workflow.py     业务变更校验及生成记录变更
     feature_vector.py 查询和写入共用的业务规则

@@ -14,6 +14,20 @@ def evaluate(query, records, policy, context):
     for row in records:
         if row.get("state") != "available" or row.get("tide") != tide:
             continue
+        features = row.get("features")
+        if not isinstance(features, dict):
+            review.append({"id": row["id"], "reason": "特征缺失或格式无效"})
+            continue
+        # 先按策展频带筛选：频带不符的母带不属于本题，即便其测量本身不可判读，
+        # 也不能占用本题的待复测名额。
+        if features.get("schema") == 2:
+            row_band = features.get("band_hz")
+            if not isinstance(row_band, list) or tuple(row_band) != tuple(band):
+                continue
+        elif features.get("schema") == 1:
+            row_band = (features.get("band_low_hz"), features.get("band_high_hz"))
+            if row_band != tuple(band):
+                continue
         try:
             vector = Acoustic.decode(row, policy)
             if vector.band != tuple(band):

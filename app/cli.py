@@ -52,6 +52,9 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command in {"rehearsal", "commission"}:
+        body = {} if args.input == "-" and sys.stdin.isatty() else input_file(args.input)
+        return service.rehearsal(actor, body) if command == "rehearsal" else service.commission(actor, body)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)

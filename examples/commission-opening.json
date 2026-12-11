@@ -1,0 +1,17 @@
+{
+  "booklet": "opening",
+  "bids": [
+    {
+      "station": "in-house",
+      "cost": 800,
+      "note": "仅带涨潮盘仪器，开门前判清 4 道涨潮题，当天只测这一盘",
+      "resolves": {"door": ["flood"], "midday": ["flood"]}
+    },
+    {
+      "station": "outside",
+      "cost": 900,
+      "note": "两盘都能测，午间一次交回全部 16 道读数，开门时拿不到任何结果",
+      "resolves": {"door": [], "midday": ["flood", "ebb"]}
+    }
+  ]
+}

@@ -23,6 +23,10 @@ def parser():
     search.add_argument("--observe", action="store_true")
     preview = commands.add_parser("preview", help="Preview a staged policy on a draft snapshot")
     preview.add_argument("input")
+    rehearsal = commands.add_parser("rehearsal", help="Run the three-way rehearsal over a full booklet")
+    rehearsal.add_argument("input", nargs="?", default="-")
+    commission_cmd = commands.add_parser("commission", help="Compare measurement bids and print a commission opinion")
+    commission_cmd.add_argument("input", nargs="?", default="-")
     for name in ("ingest", "stage", "publish", "rollback", "operate"):
         edit = commands.add_parser(name, help="Apply a versioned JSON change")
         edit.add_argument("input")
